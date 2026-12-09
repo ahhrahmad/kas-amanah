@@ -113,16 +113,7 @@ button:disabled{cursor:not-allowed}
   overflow:hidden;
 }
 
-.kubah{display:block;width:100%;height:74px;margin-bottom:2px}
-.kubah path{
-  fill:var(--hijau);
-  transform-origin:50% 100%;
-  animation:kubah-naik .7s var(--ease) .1s backwards;
-}
-
-@keyframes kubah-naik{from{transform:scaleY(.12);opacity:.4}}
-
-.ringkas-isi{padding:14px 20px 22px;container-type:inline-size}
+.ringkas-isi{padding:20px 20px 22px;container-type:inline-size}
 
 .label-saldo{
   margin:0;
@@ -392,9 +383,6 @@ dialog dd{margin:0;font-weight:600;text-align:right}
   <div class="isi">
 
     <section class="ringkas kartu kartu-muncul" aria-labelledby="judul-saldo">
-      <svg class="kubah" viewBox="0 0 120 74" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 74V50C0 26 22 12 46 6C52 4.5 56 2.5 60 0C64 2.5 68 4.5 74 6C98 12 120 26 120 50V74Z"/>
-      </svg>
       <div class="ringkas-isi">
         <h2 class="label-saldo" id="judul-saldo">Saldo kas</h2>
         <p class="saldo" id="saldo">Rp 0</p>
