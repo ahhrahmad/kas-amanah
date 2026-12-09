@@ -122,7 +122,7 @@ button:disabled{cursor:not-allowed}
 
 @keyframes kubah-naik{from{transform:scaleY(.12);opacity:.4}}
 
-.ringkas-isi{padding:14px 20px 22px}
+.ringkas-isi{padding:14px 20px 22px;container-type:inline-size}
 
 .label-saldo{
   margin:0;
@@ -134,15 +134,21 @@ button:disabled{cursor:not-allowed}
 }
 
 .saldo{
-  margin:6px 0 4px;
+  margin:4px 0 0;
   font-size:clamp(2.1rem,8.5vw,3rem);
   font-weight:800;
-  line-height:1.05;
-  letter-spacing:-.02em;
+  line-height:1.1;
+  letter-spacing:-.025em;
   font-variant-numeric:tabular-nums;
+  white-space:nowrap;
 }
 
-.rincian{margin:16px 0 0;padding:0}
+/* ukuran ikut lebar kartu, bukan lebar layar */
+@container (min-width:0px){
+  .saldo{font-size:clamp(2.2rem,15cqi,3rem)}
+}
+
+.rincian{margin:14px 0 0;padding:0}
 
 .rincian div{
   display:flex;
@@ -486,9 +492,25 @@ const tanggalPanjang = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month:
 const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const el = (id) => document.getElementById(id);
+const BATAS_BARIS = 12;
+let barisTampil = [];
 
-function hitungNaik(node, target) {
-  if (kurangiGerak.matches) { node.textContent = rupiah.format(target); return; }
+// Nominal panjang tidak boleh wrap atau terpotong: kecilkan sampai pas di kartu.
+function pasangSaldo(teks) {
+  const node = el("saldo");
+  node.style.fontSize = "";
+  node.textContent = teks;
+  if (node.scrollWidth > node.clientWidth) {
+    const dasar = parseFloat(getComputedStyle(node).fontSize);
+    node.style.fontSize = (dasar * node.clientWidth / node.scrollWidth * 0.98).toFixed(1) + "px";
+  }
+}
+
+function hitungNaik(target) {
+  const akhir = rupiah.format(target);
+  pasangSaldo(akhir);
+  if (kurangiGerak.matches) return;
+  const node = el("saldo");
   const mulai = performance.now(), durasi = 900;
   function langkah(kini) {
     const p = Math.min(1, (kini - mulai) / durasi);
@@ -497,6 +519,10 @@ function hitungNaik(node, target) {
   }
   requestAnimationFrame(langkah);
 }
+
+window.addEventListener("resize", () => pasangSaldo(el("saldo").textContent), { passive: true });
+// font web bisa lebih lebar dari font cadangan, jadi ukur ulang setelah font siap
+document.fonts.ready.then(() => pasangSaldo(el("saldo").textContent));
 
 function keadaan(nama) {
   el("keadaan-memuat").hidden = nama !== "memuat";
@@ -511,20 +537,25 @@ function tampilkan(data) {
     const keluar = data.transaksi.filter(t => t.nilai < 0).reduce((n, t) => n - t.nilai, 0);
     const saldo = data.saldoAwal + masuk - keluar;
 
+    const semua = data.transaksi.slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+    barisTampil = semua.slice(0, BATAS_BARIS);
+
     el("periode").textContent = data.periode;
     el("tanggal-periksa").textContent = data.diperiksa;
     el("saldo-awal").textContent = rupiah.format(data.saldoAwal);
     el("total-masuk").textContent = rupiah.format(masuk);
     el("total-keluar").textContent = rupiah.format(keluar);
-    el("jumlah-transaksi").textContent = data.transaksi.length + " catatan";
+    el("jumlah-transaksi").textContent = semua.length > barisTampil.length
+      ? BATAS_BARIS + " dari " + semua.length + " catatan"
+      : semua.length + " catatan";
     el("kredit").textContent = "Data contoh, diperbarui " + data.diperiksa + " · Program KKN 2026";
-    document.querySelector(".cap").hidden = data.transaksi.length === 0;
-    hitungNaik(el("saldo"), saldo);
+    document.querySelector(".cap").hidden = semua.length === 0;
+    hitungNaik(saldo);
 
     const daftar = el("daftar");
     daftar.textContent = "";
 
-    data.transaksi.forEach((t, i) => {
+    barisTampil.forEach((t, i) => {
       const li = document.createElement("li");
       const tombol = document.createElement("button");
       tombol.type = "button";
@@ -558,7 +589,7 @@ function tampilkan(data) {
 document.getElementById("daftar").addEventListener("click", (e) => {
   const tombol = e.target.closest(".baris");
   if (!tombol) return;
-  const t = CONTOH.transaksi[Number(tombol.dataset.i)];
+  const t = barisTampil[Number(tombol.dataset.i)];
   const keluar = t.nilai < 0;
 
   el("rincian-kat").textContent = t.kat;
