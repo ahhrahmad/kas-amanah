@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kas Masjid · [Nama Masjid]</title>
+<meta name="description" content="Halaman kas masjid untuk jamaah: saldo, uang masuk, uang keluar, dan rincian transaksi.">
+<!--
+TUKAR DI LOKASI (H-7), tiga hal sekaligus. Kalau lupa, data contoh tampil sebagai data asli:
+1. URL_SCREEN di <script>, ganti sheet contoh ke sheet bendahara.
+2. "[Nama Masjid]" di <title>, <h1>, dan kredit footer.
+3. Hapus banner "Data contoh" (p.catatan) dan label "Data contoh" di kredit.
+-->
+<!--
+Design Read: halaman kas masjid publik untuk jamaah umum, mobile-first, visual "buku kas masjid",
+dial ENERGY 1 / RHYTHM 1 / MOTION 2.
+
+Alasan keputusan (R-31):
+- Hijau #0D6B4B dan serambi #F1F4EE diambil dari kasmid.web.id: warna masjid yang sudah terbukti enak dibaca.
+- Tinta #11261D netral untuk teks. Bata #B0412E khusus angka keluar: uang keluar adalah informasi, bukan dekorasi.
+- Kuningan #B58A3C hanya untuk cap. Teks cap pakai #8A6526 supaya lolos kontras 4.5:1.
+- Young Serif untuk judul (kesan prasasti papan masjid), Plus Jakarta Sans untuk isi dan angka (angka rata kolom).
+- Lengkung kubah adalah motif identitas: muncul di kartu saldo dan di footer.
+- Gerak: satu momen saat halaman dibuka, kubah menggambar, angka saldo naik, baris menyusul. Tujuannya mengarahkan mata ke saldo.
+-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 22V14C2 7 9 2 12 2s10 5 10 12v8' fill='none' stroke='%230D6B4B' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+:root{
+  --serambi:#F1F4EE;
+  --kertas:#FFFFFF;
+  --tinta:#11261D;
+  --abu:#5D6F66;
+  --garis:#D8E0D5;
+  --hijau:#0D6B4B;
+  --hijau-tua:#0B3A2B;
+  --kuningan:#B58A3C;
+  --kuningan-tua:#8A6526;
+  --bata:#B0412E;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+
+*{box-sizing:border-box}
+
+html{color-scheme:light}
+
+body{
+  margin:0;
+  background:var(--serambi);
+  color:var(--tinta);
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;
+  font-size:1rem;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+
+a[href],button,summary,label[for],select{cursor:pointer}
+button:disabled{cursor:not-allowed}
+
+:focus-visible{outline:3px solid var(--hijau);outline-offset:2px;border-radius:4px}
+
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px 40px}
+
+/* ---------- kepala ---------- */
+
+.kepala{display:flex;align-items:center;gap:12px;padding:6px 0 18px}
+
+.tanda{flex:0 0 auto;width:34px;height:34px;color:var(--hijau)}
+
+.nama{
+  margin:0;
+  font-family:"Young Serif",Georgia,serif;
+  font-size:clamp(1.15rem,4vw,1.4rem);
+  font-weight:400;
+  line-height:1.2;
+  letter-spacing:-.01em;
+}
+
+.waktu{margin:2px 0 0;font-size:.8125rem;color:var(--abu)}
+
+/* ---------- catatan data contoh ---------- */
+
+.catatan{
+  margin:0 0 20px;
+  padding:10px 14px;
+  background:#E9F2EC;
+  border:1px solid var(--garis);
+  border-radius:10px;
+  font-size:.875rem;
+  color:var(--hijau-tua);
+}
+
+/* ---------- tata letak ---------- */
+
+@media (min-width:880px){
+  .isi{
+    display:grid;
+    grid-template-columns:minmax(0,360px) minmax(0,1fr);
+    gap:32px;
+    align-items:start;
+  }
+  .ringkas{position:sticky;top:24px}
+}
+
+/* ---------- kartu saldo ---------- */
+
+.kartu{
+  background:var(--kertas);
+  border:1px solid var(--garis);
+  border-radius:16px;
+  overflow:hidden;
+}
+
+.kubah{display:block;width:100%;height:74px;margin-bottom:2px}
+.kubah path{
+  fill:var(--hijau);
+  transform-origin:50% 100%;
+  animation:kubah-naik .7s var(--ease) .1s backwards;
+}
+
+@keyframes kubah-naik{from{transform:scaleY(.12);opacity:.4}}
+
+.ringkas-isi{padding:14px 20px 22px}
+
+.label-saldo{
+  margin:0;
+  font-size:.75rem;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--hijau);
+}
+
+.saldo{
+  margin:6px 0 4px;
+  font-size:clamp(2.1rem,8.5vw,3rem);
+  font-weight:800;
+  line-height:1.05;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+}
+
+.rincian{margin:16px 0 0;padding:0}
+
+.rincian div{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  padding:9px 0;
+  border-top:1px dashed var(--garis);
+  font-size:.9375rem;
+}
+
+.rincian dt{color:var(--abu)}
+
+.rincian dd{
+  margin:0;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+
+dd.masuk{color:var(--hijau)}
+dd.keluar{color:var(--bata)}
+
+.cap{
+  display:inline-block;
+  margin:18px 0 0;
+  padding:5px 11px;
+  transform:rotate(-3deg);
+  border:2px solid var(--kuningan);
+  border-radius:3px;
+  background:rgba(181,138,60,.07);
+  color:var(--kuningan-tua);
+  font-size:.75rem;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+
+/* ---------- daftar transaksi ---------- */
+
+.judul-bagian{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  margin:26px 0 10px;
+}
+
+@media (min-width:880px){.judul-bagian{margin-top:0}}
+
+.judul-bagian h2{
+  margin:0;
+  font-family:"Young Serif",Georgia,serif;
+  font-size:1.15rem;
+  font-weight:400;
+}
+
+.judul-bagian span{font-size:.8125rem;color:var(--abu)}
+
+.daftar{list-style:none;margin:0;padding:0}
+
+.baris{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:2px 12px;
+  width:100%;
+  padding:14px 12px;
+  border:0;
+  border-bottom:1px solid var(--garis);
+  border-radius:8px;
+  background:none;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  transition:background .12s var(--ease),transform .12s var(--ease);
+  animation:naik .3s var(--ease) backwards;
+  animation-delay:calc(var(--i) * 40ms);
+}
+
+.baris:hover{background:#FAFCF9;transform:translateY(-2px)}
+.baris:active{transform:translateY(0)}
+
+.baris-ket{font-weight:600}
+.baris-nilai{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.baris-nilai.masuk{color:var(--hijau)}
+.baris-nilai.keluar{color:var(--bata)}
+
+.baris-meta{
+  grid-column:1 / -1;
+  font-size:.8125rem;
+  color:var(--abu);
+}
+
+@keyframes naik{from{opacity:0;transform:translateY(10px)}}
+
+.kartu-muncul{animation:naik .5s var(--ease) backwards}
+
+/* ---------- keadaan ---------- */
+
+.keadaan{
+  padding:28px 20px;
+  border:1px dashed var(--garis);
+  border-radius:12px;
+  background:var(--kertas);
+  text-align:center;
+  color:var(--abu);
+}
+
+.keadaan strong{display:block;color:var(--tinta);font-size:1rem;margin-bottom:4px}
+
+.keadaan button{
+  margin-top:14px;
+  padding:10px 16px;
+  min-height:44px;
+  border:1px solid var(--hijau);
+  border-radius:8px;
+  background:var(--kertas);
+  color:var(--hijau);
+  font:inherit;
+  font-weight:600;
+}
+
+/* ---------- footer ---------- */
+
+footer{
+  margin-top:36px;
+  padding:26px 16px 30px;
+  background:var(--hijau-tua);
+  color:#E9F2EC;
+}
+
+.footer-isi{max-width:1040px;margin:0 auto;display:flex;gap:14px;align-items:flex-start}
+
+.footer-tanda{flex:0 0 auto;width:26px;height:26px;color:var(--kuningan);margin-top:2px}
+
+footer p{margin:0;font-size:.875rem;line-height:1.6;max-width:52ch}
+
+footer .kredit{margin-top:8px;font-size:.8125rem;color:#B7CABF}
+
+/* ---------- dialog rincian ---------- */
+
+dialog{
+  width:calc(100% - 32px);
+  max-width:380px;
+  padding:0;
+  border:0;
+  border-radius:16px;
+  background:var(--kertas);
+  color:var(--tinta);
+  box-shadow:0 24px 48px rgba(11,58,43,.22);
+}
+
+dialog::backdrop{background:rgba(11,58,43,.45)}
+
+dialog[open]{animation:puncak .35s var(--ease)}
+@keyframes puncak{from{opacity:0;transform:translateY(8px) scale(.98)}}
+
+.dialog-isi{padding:22px}
+
+.dialog-kat{
+  margin:0;
+  font-size:.75rem;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--hijau);
+}
+
+dialog h2{
+  margin:4px 0 2px;
+  font-family:"Young Serif",Georgia,serif;
+  font-weight:400;
+  font-size:1.25rem;
+  line-height:1.3;
+}
+
+.dialog-nilai{
+  margin:0 0 16px;
+  font-size:1.5rem;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+
+.dialog-nilai.keluar{color:var(--bata)}
+
+dialog dl{margin:0 0 20px;padding:0}
+
+dialog dl div{
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  padding:8px 0;
+  border-top:1px solid var(--garis);
+  font-size:.9375rem;
+}
+
+dialog dt{color:var(--abu)}
+dialog dd{margin:0;font-weight:600;text-align:right}
+
+.tutup{
+  width:100%;
+  min-height:44px;
+  padding:10px 16px;
+  border:1px solid var(--garis);
+  border-radius:10px;
+  background:var(--serambi);
+  color:var(--tinta);
+  font:inherit;
+  font-weight:600;
+}
+
+.tutup:hover{background:#E4EBE1}
+
+/* ---------- gerak dikurangi ---------- */
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-delay:0ms !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="kepala">
+    <svg class="tanda" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 22V14C2 7 9 2 12 2s10 5 10 12v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M7 22v-7c0-3 3-5 5-5s5 2 5 5v7" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1 class="nama">[Nama Masjid]</h1>
+      <p class="waktu">Kas masjid · <span id="periode">Desember 2026</span></p>
+    </div>
+  </header>
+
+  <p class="catatan"><strong>Data contoh.</strong> Halaman ini masih memakai angka contoh. Nanti diganti data kas asli dari bendahara.</p>
+
+  <div class="isi">
+
+    <section class="ringkas kartu kartu-muncul" aria-labelledby="judul-saldo">
+      <svg class="kubah" viewBox="0 0 120 74" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 74V50C0 26 22 12 46 6C52 4.5 56 2.5 60 0C64 2.5 68 4.5 74 6C98 12 120 26 120 50V74Z"/>
+      </svg>
+      <div class="ringkas-isi">
+        <h2 class="label-saldo" id="judul-saldo">Saldo kas</h2>
+        <p class="saldo" id="saldo">Rp 0</p>
+
+        <dl class="rincian">
+          <div><dt>Saldo awal</dt><dd id="saldo-awal">Rp 0</dd></div>
+          <div><dt>Uang masuk</dt><dd class="masuk" id="total-masuk">Rp 0</dd></div>
+          <div><dt>Uang keluar</dt><dd class="keluar" id="total-keluar">Rp 0</dd></div>
+        </dl>
+
+        <p class="cap">Diperiksa <span id="tanggal-periksa">30 Nov 2026</span></p>
+      </div>
+    </section>
+
+    <section aria-labelledby="judul-transaksi">
+      <div class="judul-bagian">
+        <h2 id="judul-transaksi">Kas terbaru</h2>
+        <span id="jumlah-transaksi"></span>
+      </div>
+
+      <div class="keadaan" id="keadaan-memuat" role="status">
+        <strong>Memuat kas masjid</strong>
+        Sebentar ya.
+      </div>
+
+      <div class="keadaan" id="keadaan-kosong" hidden>
+        <strong>Belum ada catatan</strong>
+        Kas akan muncul di sini setelah bendahara mencatat transaksi pertama.
+      </div>
+
+      <div class="keadaan" id="keadaan-galat" hidden role="alert">
+        <strong>Catatan kas gagal dimuat</strong>
+        Coba muat ulang halaman. Kalau tetap kosong, hubungi bendahara.
+        <button type="button" id="tombol-ulang">Muat ulang</button>
+      </div>
+
+      <ul class="daftar" id="daftar" hidden></ul>
+    </section>
+
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-isi">
+    <svg class="footer-tanda" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 22V14C2 7 9 2 12 2s10 5 10 12v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <p>Dikelola oleh bendahara masjid. Setiap uang masuk dan keluar dicatat di buku kas digital, lalu saldonya bisa dilihat jamaah kapan saja.</p>
+      <p class="kredit" id="kredit">Data contoh, diperbarui 30 November 2026 · Program KKN 2026</p>
+    </div>
+  </div>
+</footer>
+
+<dialog id="rincian" aria-labelledby="rincian-judul">
+  <div class="dialog-isi">
+    <p class="dialog-kat" id="rincian-kat">Infaq</p>
+    <h2 id="rincian-judul">Infaq Jumat</h2>
+    <p class="dialog-nilai" id="rincian-nilai">Rp 0</p>
+    <dl>
+      <div><dt>Tanggal</dt><dd id="rincian-tanggal">07 Nov 2026</dd></div>
+      <div><dt>Kategori</dt><dd id="rincian-kategori">Infaq</dd></div>
+      <div><dt>Jenis</dt><dd id="rincian-jenis">Uang masuk</dd></div>
+    </dl>
+    <form method="dialog"><button class="tutup">Tutup</button></form>
+  </div>
+</dialog>
+
+<noscript>
+  <p class="catatan">Halaman ini butuh JavaScript untuk menampilkan angka kas. Aktifkan JavaScript, lalu muat ulang.</p>
+</noscript>
+
+<script>
+// shortcut: data masih di dalam file, ganti ke Google Sheets (CSV) saat sheet pengurus siap
+const CONTOH = {
+  periode: "Desember 2026",
+  diperiksa: "30 Nov 2026",
+  saldoAwal: 1600000,
+  transaksi: [
+    { tanggal: "2026-11-07", ket: "Infaq Jumat",        kat: "Infaq",        nilai: 1250000 },
+    { tanggal: "2026-11-07", ket: "Kotak amal",          kat: "Infaq",        nilai: 350000 },
+    { tanggal: "2026-11-10", ket: "Bayar listrik",       kat: "Operasional",  nilai: -450000 },
+    { tanggal: "2026-11-15", ket: "Honor marbot",        kat: "Operasional",  nilai: -600000 },
+    { tanggal: "2026-11-20", ket: "Perbaikan sound",     kat: "Perbaikan",    nilai: -750000 },
+    { tanggal: "2026-11-28", ket: "Donasi jamaah",       kat: "Donasi",       nilai: 2000000 },
+    { tanggal: "2026-12-05", ket: "Infaq Jumat",         kat: "Infaq",        nilai: 1100000 },
+    { tanggal: "2026-12-05", ket: "Alat kebersihan",     kat: "Operasional",  nilai: -250000 }
+  ]
+};
+
+const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
+const tanggalPendek = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
+const tanggalPanjang = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const el = (id) => document.getElementById(id);
+
+function hitungNaik(node, target) {
+  if (kurangiGerak.matches) { node.textContent = rupiah.format(target); return; }
+  const mulai = performance.now(), durasi = 900;
+  function langkah(kini) {
+    const p = Math.min(1, (kini - mulai) / durasi);
+    node.textContent = rupiah.format(Math.round(target * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) requestAnimationFrame(langkah);
+  }
+  requestAnimationFrame(langkah);
+}
+
+function keadaan(nama) {
+  el("keadaan-memuat").hidden = nama !== "memuat";
+  el("keadaan-kosong").hidden = nama !== "kosong";
+  el("keadaan-galat").hidden = nama !== "galat";
+  el("daftar").hidden = nama !== "isi";
+}
+
+function tampilkan(data) {
+  try {
+    const masuk = data.transaksi.filter(t => t.nilai > 0).reduce((n, t) => n + t.nilai, 0);
+    const keluar = data.transaksi.filter(t => t.nilai < 0).reduce((n, t) => n - t.nilai, 0);
+    const saldo = data.saldoAwal + masuk - keluar;
+
+    el("periode").textContent = data.periode;
+    el("tanggal-periksa").textContent = data.diperiksa;
+    el("saldo-awal").textContent = rupiah.format(data.saldoAwal);
+    el("total-masuk").textContent = rupiah.format(masuk);
+    el("total-keluar").textContent = rupiah.format(keluar);
+    el("jumlah-transaksi").textContent = data.transaksi.length + " catatan";
+    el("kredit").textContent = "Data contoh, diperbarui " + data.diperiksa + " · Program KKN 2026";
+    document.querySelector(".cap").hidden = data.transaksi.length === 0;
+    hitungNaik(el("saldo"), saldo);
+
+    const daftar = el("daftar");
+    daftar.textContent = "";
+
+    data.transaksi.forEach((t, i) => {
+      const li = document.createElement("li");
+      const tombol = document.createElement("button");
+      tombol.type = "button";
+      tombol.className = "baris";
+      tombol.style.setProperty("--i", i);
+      tombol.dataset.i = i;
+
+      const ket = document.createElement("span");
+      ket.className = "baris-ket";
+      ket.textContent = t.ket;
+
+      const nilai = document.createElement("span");
+      nilai.className = "baris-nilai " + (t.nilai < 0 ? "keluar" : "masuk");
+      nilai.textContent = (t.nilai < 0 ? "− " : "+ ") + rupiah.format(Math.abs(t.nilai));
+
+      const meta = document.createElement("span");
+      meta.className = "baris-meta";
+      meta.textContent = tanggalPendek.format(new Date(t.tanggal)) + " · " + t.kat;
+
+      tombol.append(ket, nilai, meta);
+      li.append(tombol);
+      daftar.append(li);
+    });
+
+    keadaan(data.transaksi.length ? "isi" : "kosong");
+  } catch (e) {
+    keadaan("galat");
+  }
+}
+
+document.getElementById("daftar").addEventListener("click", (e) => {
+  const tombol = e.target.closest(".baris");
+  if (!tombol) return;
+  const t = CONTOH.transaksi[Number(tombol.dataset.i)];
+  const keluar = t.nilai < 0;
+
+  el("rincian-kat").textContent = t.kat;
+  el("rincian-judul").textContent = t.ket;
+  el("rincian-nilai").textContent = (keluar ? "− " : "+ ") + rupiah.format(Math.abs(t.nilai));
+  el("rincian-nilai").className = "dialog-nilai " + (keluar ? "keluar" : "");
+  el("rincian-tanggal").textContent = tanggalPanjang.format(new Date(t.tanggal));
+  el("rincian-kategori").textContent = t.kat;
+  el("rincian-jenis").textContent = keluar ? "Uang keluar" : "Uang masuk";
+  el("rincian").showModal();
+});
+
+el("tombol-ulang").addEventListener("click", () => {
+  keadaan("memuat");
+  tampilkan(CONTOH);
+});
+
+keadaan("memuat");
+tampilkan(CONTOH);
+</script>
+
+</body>
+</html>
