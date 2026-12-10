@@ -442,13 +442,11 @@ dialog dd{margin:0;font-weight:600;text-align:right}
 
 <dialog id="rincian" aria-labelledby="rincian-judul">
   <div class="dialog-isi">
-    <p class="dialog-kat" id="rincian-kat">Infaq</p>
+    <p class="dialog-kat" id="rincian-kat">Uang masuk</p>
     <h2 id="rincian-judul">Infaq Jumat</h2>
     <p class="dialog-nilai" id="rincian-nilai">Rp 0</p>
     <dl>
       <div><dt>Tanggal</dt><dd id="rincian-tanggal">07 Nov 2026</dd></div>
-      <div><dt>Kategori</dt><dd id="rincian-kategori">Infaq</dd></div>
-      <div><dt>Jenis</dt><dd id="rincian-jenis">Uang masuk</dd></div>
     </dl>
     <form method="dialog"><button class="tutup">Tutup</button></form>
   </div>
@@ -531,7 +529,7 @@ function urai(tsv) {
 
   const kepala = baris[0].split("\t").map((s) => s.trim().toLowerCase());
   const kol = {};
-  for (const nama of ["tanggal", "keterangan", "kategori", "masuk", "keluar"]) {
+  for (const nama of ["tanggal", "keterangan", "masuk", "keluar"]) {
     const i = kepala.indexOf(nama);
     if (i < 0) throw new Error("Kolom " + nama + " tidak ada");
     kol[nama] = i;
@@ -556,12 +554,7 @@ function urai(tsv) {
       rusak++;
       continue;
     }
-    transaksi.push({
-      tanggal: tgl,
-      ket,
-      kat: (sel[kol.kategori] || "").trim() || "Lain-lain",
-      nilai: masuk - keluar
-    });
+    transaksi.push({ tanggal: tgl, ket, nilai: masuk - keluar });
   }
 
   return { saldoAwal, transaksi, rusak };
@@ -623,7 +616,7 @@ function tampilkan(data) {
 
     const meta = document.createElement("span");
     meta.className = "baris-meta";
-    meta.textContent = tanggalPendek.format(t.tanggal) + " · " + t.kat;
+    meta.textContent = tanggalPendek.format(t.tanggal);
 
     tombol.append(ket, nilai, meta);
     li.append(tombol);
@@ -639,13 +632,11 @@ document.getElementById("daftar").addEventListener("click", (e) => {
   const t = barisTampil[Number(tombol.dataset.i)];
   const keluar = t.nilai < 0;
 
-  el("rincian-kat").textContent = t.kat;
+  el("rincian-kat").textContent = keluar ? "Uang keluar" : "Uang masuk";
   el("rincian-judul").textContent = t.ket;
   el("rincian-nilai").textContent = (keluar ? "− " : "+ ") + rupiah.format(Math.abs(t.nilai));
   el("rincian-nilai").className = "dialog-nilai " + (keluar ? "keluar" : "");
   el("rincian-tanggal").textContent = tanggalPanjang.format(t.tanggal);
-  el("rincian-kategori").textContent = t.kat;
-  el("rincian-jenis").textContent = keluar ? "Uang keluar" : "Uang masuk";
   el("rincian").showModal();
 });
 
