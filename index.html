@@ -3,13 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kas Masjid · [Nama Masjid]</title>
+<title>Kas Masjid</title>
 <meta name="description" content="Halaman kas masjid untuk jamaah: saldo, uang masuk, uang keluar, dan rincian transaksi.">
 <!--
-TUKAR DI LOKASI (H-7), tiga hal sekaligus. Kalau lupa, data contoh tampil sebagai data asli:
-1. URL_SCREEN di <script>, ganti sheet contoh ke sheet bendahara.
-2. "[Nama Masjid]" di <title>, <h1>, dan kredit footer.
-3. Hapus banner "Data contoh" (p.catatan) dan label "Data contoh" di kredit.
+TUKAR DI LOKASI (H-7): ganti URL_SCREEN di <script> ke link TSV sheet milik bendahara.
+Nama masjid: "Kas Masjid" di <title> dan <h1> diganti kalau namanya sudah pasti.
+Kalau halaman kosong: buka sheet → File → Bagikan → Publikasikan ke web → Kas → TSV → Salin.
 -->
 <!--
 Design Read: halaman kas masjid publik untuk jamaah umum, mobile-first, visual "buku kas masjid",
@@ -43,6 +42,8 @@ Alasan keputusan (R-31):
 }
 
 *{box-sizing:border-box}
+
+[hidden]{display:none !important}
 
 html{color-scheme:light}
 
@@ -250,7 +251,8 @@ dd.keluar{color:var(--bata)}
 .keadaan strong{display:block;color:var(--tinta);font-size:1rem;margin-bottom:4px}
 
 .keadaan button{
-  margin-top:14px;
+  display:block;
+  margin:14px auto 0;
   padding:10px 16px;
   min-height:44px;
   border:1px solid var(--hijau);
@@ -373,27 +375,25 @@ dialog dd{margin:0;font-weight:600;text-align:right}
       <path d="M7 22v-7c0-3 3-5 5-5s5 2 5 5v7" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
     </svg>
     <div>
-      <h1 class="nama">[Nama Masjid]</h1>
-      <p class="waktu">Kas masjid · <span id="periode">Desember 2026</span></p>
+      <h1 class="nama">Kas Masjid</h1>
+      <p class="waktu">Kas masjid · <span id="periode">…</span></p>
     </div>
   </header>
-
-  <p class="catatan"><strong>Data contoh.</strong> Halaman ini masih memakai angka contoh. Nanti diganti data kas asli dari bendahara.</p>
 
   <div class="isi">
 
     <section class="ringkas kartu kartu-muncul" aria-labelledby="judul-saldo">
       <div class="ringkas-isi">
         <h2 class="label-saldo" id="judul-saldo">Saldo kas</h2>
-        <p class="saldo" id="saldo">Rp 0</p>
+        <p class="saldo" id="saldo">…</p>
 
         <dl class="rincian">
-          <div><dt>Saldo awal</dt><dd id="saldo-awal">Rp 0</dd></div>
-          <div><dt>Uang masuk</dt><dd class="masuk" id="total-masuk">Rp 0</dd></div>
-          <div><dt>Uang keluar</dt><dd class="keluar" id="total-keluar">Rp 0</dd></div>
+          <div><dt>Saldo awal</dt><dd id="saldo-awal">…</dd></div>
+          <div><dt>Uang masuk</dt><dd class="masuk" id="total-masuk">…</dd></div>
+          <div><dt>Uang keluar</dt><dd class="keluar" id="total-keluar">…</dd></div>
         </dl>
 
-        <p class="cap">Diperiksa <span id="tanggal-periksa">30 Nov 2026</span></p>
+        <p class="cap">Diperbarui <span id="tanggal-periksa">…</span></p>
       </div>
     </section>
 
@@ -402,6 +402,8 @@ dialog dd{margin:0;font-weight:600;text-align:right}
         <h2 id="judul-transaksi">Kas terbaru</h2>
         <span id="jumlah-transaksi"></span>
       </div>
+
+      <p class="catatan" id="peringatan-baris" role="status" hidden></p>
 
       <div class="keadaan" id="keadaan-memuat" role="status">
         <strong>Memuat kas masjid</strong>
@@ -414,9 +416,9 @@ dialog dd{margin:0;font-weight:600;text-align:right}
       </div>
 
       <div class="keadaan" id="keadaan-galat" hidden role="alert">
-        <strong>Catatan kas gagal dimuat</strong>
-        Coba muat ulang halaman. Kalau tetap kosong, hubungi bendahara.
-        <button type="button" id="tombol-ulang">Muat ulang</button>
+        <strong>Data kas belum bisa diambil</strong>
+        Periksa koneksi, lalu coba lagi. Kalau tetap begini, hubungi bendahara.
+        <button type="button" id="tombol-ulang">Coba lagi</button>
       </div>
 
       <ul class="daftar" id="daftar" hidden></ul>
@@ -433,7 +435,7 @@ dialog dd{margin:0;font-weight:600;text-align:right}
     </svg>
     <div>
       <p>Dikelola oleh bendahara masjid. Setiap uang masuk dan keluar dicatat di buku kas digital, lalu saldonya bisa dilihat jamaah kapan saja.</p>
-      <p class="kredit" id="kredit">Data contoh, diperbarui 30 November 2026 · Program KKN 2026</p>
+      <p class="kredit" id="kredit">Program KKN 2026</p>
     </div>
   </div>
 </footer>
@@ -457,26 +459,13 @@ dialog dd{margin:0;font-weight:600;text-align:right}
 </noscript>
 
 <script>
-// shortcut: data masih di dalam file, ganti ke Google Sheets (CSV) saat sheet pengurus siap
-const CONTOH = {
-  periode: "Desember 2026",
-  diperiksa: "30 Nov 2026",
-  saldoAwal: 1600000,
-  transaksi: [
-    { tanggal: "2026-11-07", ket: "Infaq Jumat",        kat: "Infaq",        nilai: 1250000 },
-    { tanggal: "2026-11-07", ket: "Kotak amal",          kat: "Infaq",        nilai: 350000 },
-    { tanggal: "2026-11-10", ket: "Bayar listrik",       kat: "Operasional",  nilai: -450000 },
-    { tanggal: "2026-11-15", ket: "Honor marbot",        kat: "Operasional",  nilai: -600000 },
-    { tanggal: "2026-11-20", ket: "Perbaikan sound",     kat: "Perbaikan",    nilai: -750000 },
-    { tanggal: "2026-11-28", ket: "Donasi jamaah",       kat: "Donasi",       nilai: 2000000 },
-    { tanggal: "2026-12-05", ket: "Infaq Jumat",         kat: "Infaq",        nilai: 1100000 },
-    { tanggal: "2026-12-05", ket: "Alat kebersihan",     kat: "Operasional",  nilai: -250000 }
-  ]
-};
+// Satu-satunya alamat yang diganti kalau link publish sheet berubah (lihat komentar di atas file).
+const URL_SCREEN = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS26kqa_RL7pRfJ50RNs9xhTH7LimnzbXygfbk-VdhaNNV5TOpBuMFRLJ5cVxgCP3GnSECYJYF-ZVKr/pub?gid=0&single=true&output=tsv";
 
 const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const tanggalPendek = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short" });
 const tanggalPanjang = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric" });
+const bulanTahun = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" });
 const kurangiGerak = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const el = (id) => document.getElementById(id);
@@ -519,59 +508,129 @@ function keadaan(nama) {
   el("daftar").hidden = nama !== "isi";
 }
 
-function tampilkan(data) {
-  try {
-    const masuk = data.transaksi.filter(t => t.nilai > 0).reduce((n, t) => n + t.nilai, 0);
-    const keluar = data.transaksi.filter(t => t.nilai < 0).reduce((n, t) => n - t.nilai, 0);
-    const saldo = data.saldoAwal + masuk - keluar;
+// Angka dari sheet bisa "1.600.000" atau "Rp 450.000"; ambil digitnya saja.
+function angka(sel) {
+  const digit = String(sel || "").replace(/[^\d]/g, "");
+  return digit ? Number(digit) : 0;
+}
 
-    const semua = data.transaksi.slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-    barisTampil = semua.slice(0, BATAS_BARIS);
+// Terima tanggal asli sheet (2026-12-05) maupun ketikan bebas (5/12/2026).
+function tanggal(sel) {
+  const s = String(sel || "").trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+  return null;
+}
 
-    el("periode").textContent = data.periode;
-    el("tanggal-periksa").textContent = data.diperiksa;
-    el("saldo-awal").textContent = rupiah.format(data.saldoAwal);
-    el("total-masuk").textContent = rupiah.format(masuk);
-    el("total-keluar").textContent = rupiah.format(keluar);
-    el("jumlah-transaksi").textContent = semua.length > barisTampil.length
-      ? BATAS_BARIS + " dari " + semua.length + " catatan"
-      : semua.length + " catatan";
-    el("kredit").textContent = "Data contoh, diperbarui " + data.diperiksa + " · Program KKN 2026";
-    document.querySelector(".cap").hidden = semua.length === 0;
-    hitungNaik(saldo);
+// TSV Google pakai CRLF; header dibaca per nama kolom, bukan urutan.
+function urai(tsv) {
+  const baris = tsv.replace(/\r/g, "").split("\n").filter((b) => b.trim() !== "");
+  if (!baris.length) throw new Error("TSV kosong");
 
-    const daftar = el("daftar");
-    daftar.textContent = "";
-
-    barisTampil.forEach((t, i) => {
-      const li = document.createElement("li");
-      const tombol = document.createElement("button");
-      tombol.type = "button";
-      tombol.className = "baris";
-      tombol.style.setProperty("--i", i);
-      tombol.dataset.i = i;
-
-      const ket = document.createElement("span");
-      ket.className = "baris-ket";
-      ket.textContent = t.ket;
-
-      const nilai = document.createElement("span");
-      nilai.className = "baris-nilai " + (t.nilai < 0 ? "keluar" : "masuk");
-      nilai.textContent = (t.nilai < 0 ? "− " : "+ ") + rupiah.format(Math.abs(t.nilai));
-
-      const meta = document.createElement("span");
-      meta.className = "baris-meta";
-      meta.textContent = tanggalPendek.format(new Date(t.tanggal)) + " · " + t.kat;
-
-      tombol.append(ket, nilai, meta);
-      li.append(tombol);
-      daftar.append(li);
-    });
-
-    keadaan(data.transaksi.length ? "isi" : "kosong");
-  } catch (e) {
-    keadaan("galat");
+  const kepala = baris[0].split("\t").map((s) => s.trim().toLowerCase());
+  const kol = {};
+  for (const nama of ["tanggal", "keterangan", "kategori", "masuk", "keluar"]) {
+    const i = kepala.indexOf(nama);
+    if (i < 0) throw new Error("Kolom " + nama + " tidak ada");
+    kol[nama] = i;
   }
+
+  let saldoAwal = 0;
+  let rusak = 0;
+  const transaksi = [];
+
+  for (const b of baris.slice(1)) {
+    const sel = b.split("\t");
+    const ket = (sel[kol.keterangan] || "").trim();
+    const tgl = tanggal(sel[kol.tanggal]);
+    const masuk = angka(sel[kol.masuk]);
+    const keluar = angka(sel[kol.keluar]);
+
+    if (ket.toLowerCase().includes("saldo awal")) {
+      saldoAwal += masuk - keluar;
+      continue;
+    }
+    if (!tgl || !ket || (!masuk && !keluar)) {
+      rusak++;
+      continue;
+    }
+    transaksi.push({
+      tanggal: tgl,
+      ket,
+      kat: (sel[kol.kategori] || "").trim() || "Lain-lain",
+      nilai: masuk - keluar
+    });
+  }
+
+  return { saldoAwal, transaksi, rusak };
+}
+
+function kosongkanRingkas() {
+  pasangSaldo("—");
+  el("saldo-awal").textContent = "—";
+  el("total-masuk").textContent = "—";
+  el("total-keluar").textContent = "—";
+  el("jumlah-transaksi").textContent = "";
+  document.querySelector(".cap").hidden = true;
+}
+
+function tampilkan(data) {
+  const masuk = data.transaksi.filter(t => t.nilai > 0).reduce((n, t) => n + t.nilai, 0);
+  const keluar = data.transaksi.filter(t => t.nilai < 0).reduce((n, t) => n - t.nilai, 0);
+  const saldo = data.saldoAwal + masuk - keluar;
+
+  const semua = data.transaksi.slice().sort((a, b) => b.tanggal - a.tanggal);
+  barisTampil = semua.slice(0, BATAS_BARIS);
+  const hariIni = new Date();
+
+  el("periode").textContent = bulanTahun.format(semua.length ? semua[0].tanggal : hariIni);
+  el("tanggal-periksa").textContent = tanggalPanjang.format(hariIni);
+  el("saldo-awal").textContent = rupiah.format(data.saldoAwal);
+  el("total-masuk").textContent = rupiah.format(masuk);
+  el("total-keluar").textContent = rupiah.format(keluar);
+  el("jumlah-transaksi").textContent = semua.length > barisTampil.length
+    ? BATAS_BARIS + " dari " + semua.length + " catatan"
+    : semua.length + " catatan";
+  el("kredit").textContent = "Diperbarui " + tanggalPanjang.format(hariIni) + " · Program KKN 2026";
+
+  const peringatan = el("peringatan-baris");
+  peringatan.hidden = data.rusak === 0;
+  peringatan.textContent = data.rusak + " baris di sheet tidak terbaca dan tidak ikut dihitung. Tanya bendahara kalau angkanya terasa aneh.";
+
+  document.querySelector(".cap").hidden = semua.length === 0;
+  hitungNaik(saldo);
+
+  const daftar = el("daftar");
+  daftar.textContent = "";
+
+  barisTampil.forEach((t, i) => {
+    const li = document.createElement("li");
+    const tombol = document.createElement("button");
+    tombol.type = "button";
+    tombol.className = "baris";
+    tombol.style.setProperty("--i", i);
+    tombol.dataset.i = i;
+
+    const ket = document.createElement("span");
+    ket.className = "baris-ket";
+    ket.textContent = t.ket;
+
+    const nilai = document.createElement("span");
+    nilai.className = "baris-nilai " + (t.nilai < 0 ? "keluar" : "masuk");
+    nilai.textContent = (t.nilai < 0 ? "− " : "+ ") + rupiah.format(Math.abs(t.nilai));
+
+    const meta = document.createElement("span");
+    meta.className = "baris-meta";
+    meta.textContent = tanggalPendek.format(t.tanggal) + " · " + t.kat;
+
+    tombol.append(ket, nilai, meta);
+    li.append(tombol);
+    daftar.append(li);
+  });
+
+  keadaan(data.transaksi.length ? "isi" : "kosong");
 }
 
 document.getElementById("daftar").addEventListener("click", (e) => {
@@ -584,19 +643,26 @@ document.getElementById("daftar").addEventListener("click", (e) => {
   el("rincian-judul").textContent = t.ket;
   el("rincian-nilai").textContent = (keluar ? "− " : "+ ") + rupiah.format(Math.abs(t.nilai));
   el("rincian-nilai").className = "dialog-nilai " + (keluar ? "keluar" : "");
-  el("rincian-tanggal").textContent = tanggalPanjang.format(new Date(t.tanggal));
+  el("rincian-tanggal").textContent = tanggalPanjang.format(t.tanggal);
   el("rincian-kategori").textContent = t.kat;
   el("rincian-jenis").textContent = keluar ? "Uang keluar" : "Uang masuk";
   el("rincian").showModal();
 });
 
-el("tombol-ulang").addEventListener("click", () => {
+async function muat() {
   keadaan("memuat");
-  tampilkan(CONTOH);
-});
+  try {
+    const res = await fetch(URL_SCREEN, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    tampilkan(urai(await res.text()));
+  } catch (e) {
+    kosongkanRingkas();
+    keadaan("galat");
+  }
+}
 
-keadaan("memuat");
-tampilkan(CONTOH);
+el("tombol-ulang").addEventListener("click", muat);
+muat();
 </script>
 
 </body>
