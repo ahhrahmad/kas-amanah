@@ -1,103 +1,133 @@
 # Kas Masjid — PRD
 
-Program KKN 2026 · Versi 1.0 · 10 Desember 2026
-Status: demo live. Nama masjid belum final (dokumen ini memakai "Kas Masjid").
+Dokumen kebutuhan program · KKN 2026 · Versi 2.0 · 10 Desember 2026
+Status: demo live. Nama masjid belum final, dokumen ini memakai "Kas Masjid".
 
-**Satu kalimat:** bendahara mencatat kas di Google Sheets, jamaah melihat saldo dengan memindai QR.
+**Ringkasan:** bendahara tetap mencatat kas di Google Sheets, jamaah melihat saldo dengan memindai QR. Tidak ada aplikasi baru, tidak ada biaya bulanan, dan tidak ada server yang harus dijaga.
 
 ---
 
-## 1. Masalah dan tujuan
+## 1. Latar belakang
 
-Kas masjid biasanya hanya dilaporkan lisan saat pengajian. Jamaah yang tidak hadir tidak tahu saldo, dan pengurus tidak punya rekap yang bisa dilihat kapan saja.
+Kas masjid biasanya dilaporkan lisan saat pengajian atau Jumatan. Cara ini punya tiga akibat:
 
-Tujuan:
+- Jamaah yang tidak hadir tidak tahu saldo dan tidak punya cara mencarinya.
+- Pengurus harus menjawab pertanyaan yang sama berulang kali.
+- Transparansi bergantung pada siapa yang kebetulan hadir, bukan pada catatan yang terbuka.
 
-1. Jamaah bisa melihat saldo, uang masuk, uang keluar, dan transaksi terbaru dari HP.
-2. Bendahara tetap bekerja seperti biasa: mengetik di Google Sheets.
-3. Tidak ada biaya operasional dan tidak ada server yang harus dijaga.
+Program ini memindahkan laporan kas ke tempat yang bisa dibuka kapan saja, tanpa mengubah cara bendahara bekerja.
 
-| Indikator | Target |
+---
+
+## 2. Tujuan dan manfaat
+
+| Pihak | Manfaat |
+|---|---|
+| Jamaah | tahu saldo dan transaksi terbaru tanpa harus hadir atau bertanya |
+| Bendahara | tidak ada aplikasi baru; mencatat tetap di Google Sheets |
+| Pengurus | laporan bisa ditunjukkan kapan saja, tidak perlu disiapkan ulang |
+| Mahasiswa | belajar membangun, menguji, dan menyerahkan sistem ke pengguna non-teknis |
+
+| Indikator keberhasilan | Target |
 |---|---|
 | Waktu dari scan sampai saldo terlihat | di bawah 5 detik di jaringan seluler |
-| Biaya bulanan | Rp 0 |
-| Bendahara bisa menambah transaksi tanpa bantuan mahasiswa | ya, setelah 10 menit pelatihan |
-| Halaman tetap terbaca saat data bermasalah | ya, dengan peringatan, bukan angka salah |
+| Biaya operasional | Rp 0 per bulan |
+| Bendahara bisa menambah transaksi sendiri | setelah pelatihan sekitar 10 menit |
+| Halaman tidak menampilkan angka salah | saat data bermasalah, muncul peringatan atau halaman gagal |
 
 ---
 
-## 2. Pengguna
+## 3. Posisi terhadap pembukuan masjid
+
+Ini bagian yang perlu ditegaskan sejak awal.
+
+| Bukan | Adalah |
+|---|---|
+| sistem akuntansi | lapisan publikasi di atas catatan bendahara |
+| pengganti buku kas | tampilan ringkas untuk jamaah |
+| bukti kuitansi atau audit | alat transparansi, bukan alat pembuktian |
+| pencatat transaksi | pembaca data yang sudah dicatat |
+
+Angka yang tampil berasal sepenuhnya dari Google Sheets. Kalau catatan bendahara salah, halaman ikut salah. Karena itu program ini tidak menghapus kewajiban pembukuan yang sudah ada; ia hanya membuat hasilnya bisa dilihat jamaah.
+
+---
+
+## 4. Pengguna
 
 | Pengguna | Kebutuhan |
 |---|---|
 | Jamaah | saldo dan transaksi terbaru, tanpa login |
-| Bendahara | mencatat transaksi, tanpa aplikasi baru |
+| Bendahara | mencatat transaksi tanpa aplikasi baru |
 | Pengurus | memastikan laporan bisa dipertanggungjawabkan |
-| Mahasiswa KKN | membangun, menguji, dan menyerahkan |
+| Mahasiswa KKN | membangun, menguji, melatih, dan menyerahkan |
 
 ---
 
-## 3. Ruang lingkup
+## 5. Ruang lingkup
 
-**Termasuk**
-
-- Kas masuk dan kas keluar.
-- Saldo berjalan, total masuk, total keluar.
-- Daftar 12 transaksi terbaru dan detail per transaksi.
-- QR untuk membuka halaman.
-- Panduan satu lembar untuk bendahara.
-
-**Tidak termasuk**
-
-- Wakaf, inventaris aset, dan zakat.
-- Nama donatur dan bukti transfer.
-- Login, hak akses berjenjang, dan panel admin sendiri.
-- Lebih dari satu masjid.
-- Rekap per bulan dan ekspor laporan.
+| Termasuk | Tidak termasuk |
+|---|---|
+| kas masuk dan kas keluar | wakaf, zakat, inventaris aset |
+| saldo berjalan | nama donatur dan bukti transfer |
+| 12 transaksi terbaru | login dan hak akses berjenjang |
+| detail per transaksi | panel admin sendiri |
+| QR dan panduan satu lembar | rekap bulanan dan ekspor laporan |
+| satu masjid | beberapa masjid sekaligus |
 
 ---
 
-## 4. Arsitektur
+## 6. Cara kerja
 
 ```
-Bendahara                     Jamaah
-    │ isi                        │ scan QR
-    ▼                            ▼
-Google Sheets  ──TSV──►  index.html (GitHub Pages)
- (database)    read-only    (frontend)
+Bendahara mencatat  →  Data di Google Sheets  →  Halaman kas  →  QR
+    (Sheets)              (tab Kas)              (satu file)    (dipindai)
 ```
 
-| Lapisan | Di proyek ini | Dikelola oleh |
+| Bagian | Fungsinya | Siapa yang mengurus |
 |---|---|---|
-| Frontend | `index.html`: tampilan, hitung, urut, format | mahasiswa |
-| Database | Google Sheets, tab `Kas`, 1 tabel | bendahara |
-| Backend / API | link publish TSV, hanya baca | Google |
-| Hosting | GitHub Pages, branch `main` | mahasiswa |
-| Autentikasi | akun Google untuk sheet; halaman publik tanpa login | Google |
+| Tempat mencatat | Google Sheets, tab `Kas` | bendahara |
+| Tautan baca | alamat khusus yang hanya bisa membaca isi sheet | Google, otomatis |
+| Halaman kas | menampilkan saldo, total, dan daftar transaksi | mahasiswa |
+| QR | membuka halaman kas | dicetak dan ditempel |
 
-Tidak ada backend buatan sendiri. Alasannya di bagian 9.
+Kenapa tidak memakai aplikasi kas yang sudah jadi: aplikasi seperti itu menambah akun, biaya, dan pelatihan baru. Di sini bendahara tetap memakai Google Sheets yang sudah dikenal, dan tidak ada data yang perlu dipindahkan.
 
 ---
 
-## 5. Data
+## 7. Alur kerja bendahara
 
-Satu tabel, tanpa relasi. Header harus di baris 1.
+1. Buka sheet **Kas Masjid**, tab `Kas`.
+2. Tulis di baris kosong paling bawah.
+3. Isi empat kolom: Tanggal, Keterangan, Masuk, Keluar.
+4. Tunggu 1–5 menit, lalu buka halaman kas untuk memastikan angkanya masuk.
+5. Selesai. Tidak ada tombol simpan atau unggah.
+
+Yang tidak boleh:
+
+- Menambah baris di atas header, atau mengubah nama header.
+- Membuat baris `Saldo awal` baru di tengah data.
+- Menaruh total atau catatan di dalam area data.
+
+---
+
+## 8. Data yang dicatat
+
+Satu tabel, tanpa relasi antar tabel. Header harus di baris pertama.
 
 | Kolom | Isi | Aturan |
 |---|---|---|
 | Tanggal | tanggal transaksi | format `yyyy-mm-dd` |
-| Keterangan | nama transaksi | wajib, singkat dan beda tiap kegiatan |
-| Masuk | nominal uang masuk | angka mentah, tanpa `Rp` |
-| Keluar | nominal uang keluar | angka mentah, tanpa `Rp` |
+| Keterangan | nama transaksi | wajib, singkat, beda tiap kegiatan |
+| Masuk | uang masuk | angka saja, tanpa `Rp` |
+| Keluar | uang keluar | angka saja, tanpa `Rp` |
 
-Aturan data:
+Aturan:
 
-- **Satu** baris `Saldo awal` di paling atas. Baris ini menjadi titik mulai dan tidak dihitung sebagai transaksi.
+- **Satu** baris `Saldo awal` di paling atas sebagai titik mulai, dan tidak dihitung sebagai transaksi.
 - Satu transaksi satu baris. Tiga pengajian dalam seminggu berarti tiga baris dengan tanggal masing-masing.
-- Tambah baris di bawah. Jangan menyisipkan baris di atas header.
-- Jangan menaruh total atau catatan di dalam area data.
+- Keterangan harus membedakan kegiatan: "Infaq pengajian Senin" lebih baik daripada "Infaq".
 
-Contoh:
+Contoh isi sheet:
 
 | Tanggal | Keterangan | Masuk | Keluar |
 |---|---|---|---|
@@ -109,145 +139,121 @@ Contoh:
 
 ---
 
-## 6. Integrasi
+## 9. Yang dilihat jamaah
 
-- Sheet dipublikasikan lewat **File → Bagikan → Publikasikan ke web**, hanya tab `Kas`, format TSV.
-- Halaman mengambil data dengan `fetch` dan `cache: "no-store"`. Tidak ada kunci API dan tidak ada token.
-- Link publish bersifat **read-only**. Halaman tidak bisa menulis, mengubah, atau menghapus data.
-- Akses umum sheet diatur **Dibatasi**; publikasi tetap berjalan dan hanya tab `Kas` yang terbuka.
-- Perubahan di sheet butuh **1–5 menit** sampai terlihat di halaman karena cache publikasi Google.
-- Link publish mati kalau publikasi dihentikan. Link baru berarti `URL_SCREEN` di halaman harus diganti.
+| Tampilan | Perilaku |
+|---|---|
+| Saldo | saldo awal + semua uang masuk − semua uang keluar |
+| Ringkasan | total uang masuk dan total uang keluar dari semua baris |
+| Daftar | 12 transaksi terbaru; label berubah jadi `12 dari N catatan` kalau lebih |
+| Detail | ketuk satu baris untuk melihat keterangan, nominal, dan tanggal |
+| Peringatan | baris yang tidak terbaca disebutkan jumlahnya, tidak dihitung diam-diam |
+| Gagal memuat | saldo ditandai `—`, muncul pesan dan tombol **Coba lagi** |
 
 ---
 
-## 7. Fitur
+## 10. Pengendalian dan keterbatasan
 
-| Fitur | Perilaku |
+| Sudah dijaga | Belum dijaga |
 |---|---|
-| Saldo | dihitung dari semua baris: saldo awal + masuk − keluar |
-| Ringkasan | total masuk dan total keluar dari semua baris |
-| Daftar transaksi | 12 terbaru, urut tanggal turun; label berubah jadi `12 dari N catatan` |
-| Detail | ketuk baris: keterangan, nominal bertanda, tanggal, jenis uang |
-| Peringatan baris | baris rusak dilewati dan jumlahnya disebutkan |
-| Keadaan gagal | saldo `—`, pesan gagal, tombol **Coba lagi** |
-| Tampilan | mobile-first, angka saldo tidak pernah terpotong atau turun baris |
-| Aksesibilitas | kontras teks minimal 4.5:1, hormati `prefers-reduced-motion` |
-| QR | PNG dan SVG, isi `https://ahhrahmad.github.io/kas-amanah/` |
-
-Frontend: satu file `index.html`, 660 baris, ±19 KB. Tanpa framework, tanpa build step. Satu-satunya aset luar adalah Google Fonts.
-
-Fungsi utama di dalam file:
-
-| Fungsi | Tugas |
-|---|---|
-| `urai(tsv)` | membaca TSV berdasarkan nama header, memisahkan saldo awal, menghitung baris rusak |
-| `angka(sel)` | mengambil digit saja, jadi `1.250.000` dan `Rp 450.000` sama-sama terbaca |
-| `tanggal(sel)` | menerima `2026-12-05` dan `5/12/2026` |
-| `tampilkan(data)` | menghitung total, mengurutkan, memotong 12 baris, mengisi halaman |
-| `hitungNaik()` | animasi angka saldo, dilewati kalau pengguna minta gerak dikurangi |
-| `muat()` | mengambil TSV, menangani gagal, menyediakan tombol coba lagi |
+| halaman hanya bisa membaca, tidak bisa mengubah data | pencatatan masih satu orang, tanpa verifikasi kedua |
+| baris bermasalah ditandai, bukan dihitung diam-diam | tidak ada kuitansi atau bukti fisik yang tersimpan |
+| baris `Saldo awal` dipisahkan dari daftar transaksi | salah ketik yang tetap berupa angka tidak terdeteksi |
+| riwayat revisi Google Sheets menyimpan jejak perubahan | tidak ada jejak audit khusus untuk halaman |
+| tidak ada nama donatur yang ditampilkan | data pribadi tetap ada di sheet dan harus dijaga pengurus |
 
 ---
 
-## 8. Penanganan masalah
+## 11. Biaya dan sumber daya
 
-| Kondisi | Yang terjadi |
+| Komponen | Biaya |
 |---|---|
-| Salah satu dari 4 header hilang | halaman menampilkan keadaan gagal, bukan angka salah |
-| Baris tanpa tanggal, keterangan, atau nominal | baris dilewati, muncul `N baris di sheet tidak terbaca` |
-| Nominal ditulis `Rp 1.250.000` | tetap terbaca 1250000 |
-| Kolom tambahan di kanan | diabaikan, halaman tidak berubah |
-| Urutan kolom diubah | tetap terbaca karena header dicari per nama |
-| Internet mati atau link publish dicabut | keadaan gagal dan tombol **Coba lagi**; data tetap utuh di sheet |
-| JavaScript mati | pesan `noscript` menjelaskan halaman butuh JavaScript |
-| Lebar layar 320–1280 px | saldo satu baris, ukuran font menyesuaikan |
+| Google Sheets | Rp 0 |
+| Hosting halaman | Rp 0 |
+| Lisensi perangkat lunak | Rp 0 |
+| Server | tidak ada |
+| Pelatihan bendahara | sekitar 10 menit |
+| Perawatan rutin | tidak ada pembaruan berkala |
 
-Yang tidak bisa dideteksi: header yang diganti nama tapi artinya sama, dan perbedaan antara internet mati dan link publish yang dicabut.
+Yang tetap dibutuhkan: satu akun Google milik masjid, satu akun GitHub sebagai tempat halaman, dan koneksi internet saat halaman dibuka.
 
 ---
 
-## 9. Keputusan desain
-
-| Keputusan | Alasan |
-|---|---|
-| Tanpa backend sendiri | ±200 baris per tahun; server, login, dan backup hanya menambah beban tanpa manfaat |
-| Tanpa framework dan build | satu file bisa di-host siapa saja, dibuka di mana saja, dan tidak perlu di-update |
-| Baca header per nama | urutan kolom bebas dan kolom tambahan aman |
-| Hanya 12 baris tampil | halaman pendek di HP; total tetap dihitung dari semua baris |
-| QR hitam di atas putih, koreksi Q | tetap terbaca di kamera murah dan saat kertas sedikit kotor |
-| Kolom Kategori dihapus | tidak pernah dipakai untuk menyaring atau menjumlah, hanya menambah isian |
-| Tanpa rekap bulanan | bukan kebutuhan jamaah; filter tanggal di Sheets cukup untuk pengurus |
-
----
-
-## 10. Pengujian
+## 12. Bukti pengujian
 
 | Yang diuji | Hasil |
 |---|---|
-| Saldo dari data uji 9 baris | Rp 4.250.000, cocok dengan hitung manual |
+| Hitung saldo dari data uji 9 baris | Rp 4.250.000, cocok dengan hitung manual |
 | Daftar lebih dari 12 baris | 12 tampil, label `12 dari 15 catatan` |
-| Header wajib dihapus | keadaan gagal, tombol **Coba lagi** muncul |
-| Baris nominal kosong | baris dilewati, peringatan 1 baris tampil |
-| Permintaan data digagalkan | saldo `—`, keadaan gagal; **Coba lagi** memulihkan |
-| Layar 390 px dan dialog | saldo satu baris, dialog terbuka dan tertutup |
-| Deploy GitHub Pages | 404 sesaat, lalu 200; isi halaman diverifikasi |
-| QR | hasil decode `zbarimg` sama persis dengan URL live |
+| Header wajib dihapus | halaman menolak menampilkan angka dan memberi tombol **Coba lagi** |
+| Baris dengan nominal kosong | baris dilewati dan jumlahnya disebutkan |
+| Koneksi data digagalkan | saldo `—`, pesan gagal, lalu pulih setelah **Coba lagi** |
+| Layar HP 390 px | saldo satu baris, detail transaksi bisa dibuka dan ditutup |
+| QR | hasil pembacaan ulang sama persis dengan alamat halaman |
 
-Hasil terukur: halaman ±0.4 detik, data TSV 1.0–1.7 detik, total ±1–1.7 detik di jaringan rumah. Pada throttle 1.6 Mbps/150 ms sekitar 1.3 detik.
-
----
-
-## 11. Batasan dan risiko
-
-- Data di halaman bisa telat 1–5 menit dari sheet.
-- Tidak ada validasi di server; kesalahan ketik hanya terdeteksi sebagai baris tidak terbaca.
-- Kalau Google atau internet mati, halaman menampilkan keadaan gagal.
-- QR hanya menunjuk ke URL GitHub. Kalau repo dihapus atau di-rename, QR mati dan harus dicetak ulang.
-- Akun GitHub dan Google adalah jalur serah-terima; keduanya harus diserahkan, bukan hanya filenya.
+Waktu muat: sekitar 1–1,7 detik di jaringan rumah. Pada jaringan lambat (1,6 Mbps) sekitar 1,3 detik. Angka pada tabel ini memakai data uji, bukan kas sebenarnya.
 
 ---
 
-## 12. Serah terima
+## 13. Risiko dan batasan
+
+- Data di halaman bisa telat 1–5 menit dari sheet karena cache publikasi Google.
+- Tidak ada validasi pihak kedua; kesalahan ketik hanya terdeteksi kalau bentuknya tidak masuk akal (misal nominal kosong).
+- Kalau Google atau internet mati, halaman menampilkan keadaan gagal, bukan angka lama.
+- QR hanya menunjuk ke satu alamat. Kalau repo dihapus atau di-rename, QR harus dicetak ulang.
+- Keberlanjutan bergantung pada penyerahan akun Google dan GitHub, bukan hanya file.
+
+---
+
+## 14. Metode dan partisipasi
+
+- **Observasi:** melihat cara bendahara mencatat dan cara jamaah bertanya soal kas.
+- **Wawancara:** menentukan empat kolom yang benar-benar dipakai, dan menghapus kolom yang tidak dipakai.
+- **Kesepakatan format:** header, penulisan tanggal, dan aturan satu saldo awal ditetapkan bersama bendahara.
+- **Pelatihan:** bendahara menambah satu transaksi sendiri, lalu memeriksa hasilnya di halaman.
+- **Evaluasi:** halaman diuji dengan data bermasalah untuk memastikan tidak menampilkan angka salah.
+
+---
+
+## 15. Keberlanjutan dan serah terima
 
 1. Pastikan sheet sudah dipublikasikan dan halaman membaca data yang benar.
 2. Transfer kepemilikan sheet ke akun masjid; penerima menekan **Terima kepemilikan**.
-3. Cek link publish lama masih mengembalikan TSV.
-4. Serahkan: akses repo, akun GitHub Pages, file QR, dan panduan bendahara.
-5. Latih bendahara: tambah satu transaksi, lihat hasilnya di halaman.
+3. Cek tautan baca yang lama masih mengembalikan data.
+4. Serahkan akses repo, akun GitHub, file QR, dan panduan bendahara.
+5. Latih bendahara sekali lagi setelah serah terima.
 
 Rencana: H-7 siapkan QR dan panduan, hari H demo dan pelatihan, pasca KKN pantau satu kali lalu serahkan penuh.
 
 ---
 
-## 13. Istilah
+## 16. Istilah
 
 | Istilah | Arti di proyek ini |
 |---|---|
-| Frontend | halaman yang dilihat jamaah (`index.html`) |
-| Database | Google Sheets tab `Kas` |
-| Backend | tidak ada kode sendiri; yang dipakai link publish read-only dari Google |
-| API | link TSV yang dibaca halaman |
-| Static site | halaman tanpa server aplikasi, hanya file yang di-host |
-| Cache | salinan sementara; penyebab data telat 1–5 menit |
+| Google Sheets | tempat bendahara mencatat, sekaligus sumber data halaman |
+| Halaman kas | satu halaman web yang dibuka jamaah lewat QR |
+| Tautan baca | alamat khusus dari Google yang hanya bisa membaca isi sheet |
+| QR | gambar yang dipindai kamera HP untuk membuka halaman |
 
 ---
 
-## 14. Pertanyaan yang sering muncul
+## Lampiran teknis
 
-| Pertanyaan | Jawaban |
-|---|---|
-| Ini full-stack? | Bukan. Frontend sendiri, database dan API memakai layanan Google. Ini keputusan desain, bukan kekurangan. |
-| Data masuk bagaimana? | Bendahara mengetik di Google Sheets. Itu panel admin-nya. |
-| Kalau data salah? | Halaman menandai baris yang tidak terbaca, tidak menghitung diam-diam. |
-| Keamanannya? | Sheet dibatasi, yang publik hanya tab `Kas` read-only. Tidak ada nama donatur dan halaman tidak bisa menulis. |
-| Kalau Google mati? | Muncul keadaan gagal dan tombol coba lagi; data tetap di sheet. |
-| Bagian mana yang dikerjakan? | Frontend, kontrak data, integrasi, penanganan gagal, QR, pengujian, dan serah-terima. |
-| Kenapa tidak pakai aplikasi kas yang sudah ada? | Aplikasi itu menambah akun dan pelatihan baru; di sini bendahara tetap di Sheets yang sudah dikenal. |
+- Halaman berupa satu file `index.html` (±19 KB, 660 baris), tanpa framework dan tanpa proses build.
+- Di-host di GitHub Pages dari repo `ahhrahmad/kas-amanah`, branch `main`.
+- Data diambil dari tautan publikasi TSV tab `Kas` saat halaman dibuka, tanpa kunci API.
+- Halaman hanya melakukan pembacaan; tidak ada operasi tulis ke sheet.
+- Kolom dibaca berdasarkan nama header, sehingga urutan kolom bebas dan kolom tambahan diabaikan.
+- Nominal menerima `1250000`, `1.250.000`, maupun `Rp 1.250.000`; tanggal menerima `2026-12-05` dan `5/12/2026`.
+- Tampilan diuji pada lebar 320–1280 px; saldo tidak pernah terpotong atau turun baris.
+- QR tersedia dalam PNG 1640 px dan SVG, koreksi galat level Q, hitam di atas putih, sudah diverifikasi dengan pembaca QR.
+- Kode sumber: `https://github.com/ahhrahmad/kas-amanah`.
 
 ---
 
 ## Catatan status
 
-- Sheet saat dokumen ini ditulis masih berisi **data uji**, termasuk satu baris `Infaq Jumat 5 Des` tanpa nominal. Isi atau hapus sebelum demo.
-- Nama masjid di `<title>` dan `<h1>` masih generik.
-- Angka pada bagian 10 adalah data uji, bukan data kas sebenarnya.
+- Sheet saat dokumen ini ditulis masih berisi data uji, termasuk satu baris `Infaq Jumat 5 Des` tanpa nominal. Isi atau hapus sebelum demo.
+- Nama masjid di judul halaman masih generik dan perlu diganti setelah nama final.
+- Angka pada bagian 12 adalah data uji, bukan kas sebenarnya.
